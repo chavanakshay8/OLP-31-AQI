@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>One Lodha Place | Air Quality Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Color Palette */
+            --text-grey: #646464; 
+            --text-indoor-num: #656565; 
+            --text-outdoor-num: #999999;
+            --status-green: #45A631;
+            --lodha-gold: #9e801b;
+            --faint-label: rgba(68, 68, 68, 0.8);
+            
+            /* Transparency Settings */
+            --card-bg: rgba(255, 255, 255, 0.3); /* 70% Transparent Card */
+            --sensor-bg: rgba(255, 255, 255, 0.7); /* 30% Transparent Sensor Box */
+        }
+        body, html {
+            margin: 0; padding: 0; height: 100vh; width: 100vw;
+            font-family: 'Inter', sans-serif;
+            background: url('bg.jpg') no-repeat center center fixed; 
+            background-size: cover; 
+            overflow: hidden;
+            display: flex; align-items: center;
+        }  
+        
+         /* Video Overlay Styling */
+        #video-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: black;
+            z-index: 1000;
+        }
+        #warning-video { width: 100%; height: 100%; object-fit: cover; }
+        
+        /* Subtle Background Curves matching Figma */
+        .bg-gradient {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 100% 100%, #F2F2F2 0%, #FFFFFF 70%);
+            z-index: -1;
+        }
+        .dashboard-container {
+            display: flex; width: 100%; height: 100%;
+            padding: 0 8vw; box-sizing: border-box;
+            align-items: center; justify-content: space-between;
+        }
+        /* LEFT SIDE: Headline with dynamic wrapping */
+        .text-panel { 
+            flex: 0 0 55%; 
+        }
+        .live-tag {
+            font-size: 3vh; font-weight: 500; text-transform: uppercase;
+            letter-spacing: 0.1vw; color: var(--text-grey); margin-bottom: 4vh;
+        }
+        .headline {
+            font-size: 6.5vh; font-weight: 400; 
+            color: var(--text-grey); 
+            line-height: 1.1; margin: 0; letter-spacing: 0.05vw;
+             white-space: nowrap;   /* Add this */
+        }
+        .status-word {
+            font-weight: 600; color: var(--status-green); 
+            display: inline; 
+            text-transform: uppercase;
+            padding-left: 0.2vw;
+            white-space: nowrap;   /* Add this */
+        }
+        /* RIGHT SIDE: Proportionate Cards */
+        .cards-panel {
+            flex: 0 0 28vw; 
+            display: flex; 
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4vh;
+            justify-content: center;      
+            padding: 5vh 0;               
+            height: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
+            transform: translateX(20%); /* Add this line */
+          
+        }
+        .card {
+            background: var(--card-bg); 
+            backdrop-filter: blur(20px);
+            width: 50vh; height: 50vh; 
+            padding: 3vh 2vw;
+            border-radius: 3.5vh; 
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            text-align: center; box-sizing: border-box;
+            box-shadow: 0 2vh 5vh rgba(0,0,0,0.02);
+             margin: 0;    /* ensure no extra margin */
+        }
+        .location-label {
+            font-size: 3vh; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.15vw; color: var(--text-grey);margin-bottom: 3vh;
+        }
+        .aqi-number {
+            font-size: 13vh; font-weight: 200; 
+            color: var(--text-grey); 
+            margin: 0.5vh 0; letter-spacing: -0.7vh; line-height: 1;
+        }
+        /* SENSOR BOX with 30% Transparency Background */
+        .metrics-grid {
+            display: flex; background: var(--sensor-bg);
+            border-radius: 2.5vh; margin-top: 3.5vh; padding: 2.2vh 0;
+        }
+        .metric-block { flex: 1; display: flex; flex-direction: column; align-items: center; }
+        .m-label { font-size: 2.5vh; font-weight: 500; color: var(--text-grey); text-transform: uppercase; }
+        .m-val { font-size: 3vh; font-weight: 500; color: var(--text-grey); margin-top: 0.3vh; }
+        .m-unit { font-size: 3vh; margin-left: 0.2vw; font-weight: 500; }
+        .v-divider { width: 1px; background: rgba(0,0,0,0.08); height: 4vh; align-self: center; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body id="main-ui">
+  
+   <div id="video-overlay">
+        <video id="warning-video" loop muted playsinline>
+            <source src="OLPJanuary.mp4" type="video/mp4">
+        </video>
+    </div>
+    <div class="bg-gradient"></div>
+    <div class="dashboard-container" id="dashboard-wrapper">
+        <div class="text-panel">
+            <div class="live-tag">Live AQI</div>
+             <h1 class="headline">Indoor air quality is&nbsp;<span class="status-word" id="status-text">Excellent</span></h1>
+        </div>
+        <div class="cards-panel">
+            <div class="card" id="internal-card">
+                <div class="location-label">One Lodha Place</div>
+                <div class="aqi-number" id="in-aqi">--</div>
+                <div class="metrics-grid">
+                    <div class="metric-block">
+                        <span class="m-label">PM 2.5</span>
+                        <span class="m-val"><span id="in-pm25">--</span></span>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="metric-block">
+                        <span class="m-label">PM 10</span>
+                        <span class="m-val"><span id="in-pm10">--</span></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card" id="external-card">
+                <div class="location-label">Worli </div>
+                <div class="aqi-number" id="out-aqi">--</div>
+                <div class="metrics-grid">
+                    <div class="metric-block">
+                        <span class="m-label">PM 2.5</span>
+                        <span class="m-val"><span id="out-pm25">--</span></span>
+                    </div>
+                    <div class="v-divider"></div>
+                    <div class="metric-block">
+                        <span class="m-label">PM 10</span>
+                        <span class="m-val"><span id="out-pm10">--</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const K_KEY = 'nomjPNZHYkGzzP5YIJePqI2cUON67v1pj9JPXb8BpcgnC5VX';
+        // proxy URL (server will fetch real data.gov.in payload and supply CORS headers)
+        // Use a relative path so clients on other devices call the server hosting this page
+        const PROXY_URL = '/api/external';
+        // latitude/longitude and GOOGLE_KEY no longer used for external data
+        const DEVICE_IDS = ['dfc123cb-bf24-4654-a51c-1f063abf95be', '031a1e39-d42b-4e20-9861-2a28365f76a3', '9fb4fe83-5340-47ed-af73-3641586d05b8', '85ebf1cd-c9b6-4a3d-b8a7-b028564da156', '98786370-3dde-4a3e-82f9-f8cf2910d217', '46ce3613-b8b8-4ffa-a1bc-7e0ad3eb952a'];
+ 
+        function calcAQI(pm) {
+            if (pm <= 30) return Math.round(pm * 50 / 30);
+            if (pm <= 60) return Math.round(50 + (pm - 30) * (50 / 30));
+            if (pm <= 90) return Math.round(100 + (pm - 60) * (100 / 30));
+            if (pm <= 120) return Math.round(200 + (pm - 90) * (100 / 30));
+            if (pm <= 250) return Math.round(300 + (pm - 120) * (100 / 130));
+            return 500;
+       }
+ 
+        async function updateData() {
+            try {
+                let inAQI = 0, outAQI = 0;
+                
+                // --- Internal Sensors (Kaiterra) ---
+                const fetches = DEVICE_IDS.map(id => fetch(`https://api.kaiterra.com/v1/devices/${id}/top?key=${K_KEY}`).then(r => r.json()));
+                const results = await Promise.allSettled(fetches);
+                let pm25List = [], pm10List = [];
+                
+                results.forEach(res => {
+                    if (res.status === 'fulfilled' && res.value.data) {
+                        const d = res.value.data;
+                        pm25List.push(d.find(x => x.param === 'rpm25c').points[0].value);
+                        pm10List.push(d.find(x => x.param === 'rpm10c').points[0].value);
+                    }
+                });
+ 
+               if (pm25List.length > 0) {
+                    const avg25 = pm25List.reduce((a, b) => a + b, 0) / pm25List.length;
+                    const avg10 = pm10List.reduce((a, b) => a + b, 0) / pm10List.length;
+                    inAQI = calcAQI(avg25);
+
+                    document.getElementById('in-aqi').innerText = inAQI;
+                    document.getElementById('in-pm25').innerHTML = Math.round(avg25) + '<span class="metric-unit"> µg/m³</span>';
+                    document.getElementById('in-pm10').innerHTML = Math.round(avg10) + '<span class="metric-unit"> µg/m³</span>';
+    
+                    const st = document.getElementById('status-text');
+                    st.innerText = inAQI <= 15 ? "PRISTINE" : inAQI <= 30 ? "EXCEPTIONAL" : inAQI <= 45 ? "EXCELLENT" : inAQI <= 60 ? "VERY GOOD" : "GOOD";
+    }
+
+ 
+                // --- External Data (proxied via local server) ---
+                const gRes = await fetch(PROXY_URL);
+                const gData = await gRes.json();
+                // --- parse data.gov.in response ---
+                // gData.records is an array of measurements for various pollutants at
+                // multiple stations. We'll average PM2.5 and PM10 values across all
+                // records that report them and compute an AQI from the average PM2.5.
+                if (gData && Array.isArray(gData.records)) {
+                    const records = gData.records;
+                    const pm25vals = records
+                        .filter(r => r.pollutant_id === 'PM2.5' && r.avg_value && r.avg_value !== 'NA')
+                        .map(r => parseFloat(r.avg_value));
+                    const pm10vals = records
+                        .filter(r => r.pollutant_id === 'PM10' && r.avg_value && r.avg_value !== 'NA')
+                        .map(r => parseFloat(r.avg_value));
+                    if (pm25vals.length > 0) {
+                        const avg25 = pm25vals.reduce((a,b)=>a+b,0) / pm25vals.length;
+                        outAQI = calcAQI(avg25);
+                        document.getElementById('out-aqi').innerText = outAQI;
+                        document.getElementById('out-pm25').innerHTML = Math.round(avg25) + '<span class="metric-unit"> µg/m³</span>';
+                        if (pm10vals.length > 0) {
+                            const avg10 = pm10vals.reduce((a,b)=>a+b,0) / pm10vals.length;
+                            document.getElementById('out-pm10').innerHTML = Math.round(avg10) + '<span class="metric-unit"> µg/m³</span>';
+                        }
+                    }
+                }
+                if (gData && gData.indexes) {
+                    // Force find India CPCB or Local index to ensure it's not the Universal index
+                    const localIdx = gData.indexes.find(i => i.code === 'ind_cpcb') || gData.indexes[0];
+                    outAQI = localIdx.aqi;
+                    document.getElementById('out-aqi').innerText = outAQI;
+                    
+                    const pm25 = gData.pollutants.find(p => p.code === 'pm25');
+                    const pm10 = gData.pollutants.find(p => p.code === 'pm10');
+                    if (pm25) document.getElementById('out-pm25').innerHTML = Math.round(pm25.concentration.value) + '<span class="metric-unit"> µg/m³</span>';
+                    if (pm10) document.getElementById('out-pm10').innerHTML = Math.round(pm10.concentration.value) + '<span class="metric-unit"> µg/m³</span>';
+                }
+ 
+                // --- TRIGGER LOGIC ---
+                const overlay = document.getElementById('video-overlay');
+                const video = document.getElementById('warning-video');
+                const dashboard = document.getElementById('dashboard-wrapper');
+                const extCard = document.getElementById('external-card');
+                const intCard = document.getElementById('internal-card');
+                // requirement: show video when internal AQI is greater than 50
+                if (inAQI > 50) {
+                    overlay.style.display = 'block';
+                    dashboard.style.display = 'none';
+                    video.muted = true;
+                    video.load(); // Refresh video state
+                    video.play().catch(e => console.log("Autoplay blocked", e));
+                } else {
+                    overlay.style.display = 'none';
+                    dashboard.style.display = 'flex';
+                    video.pause();
+                    video.currentTime = 0;
+                    const diff = Math.abs(outAQI - inAQI);
+                    if (diff < 50) {
+                        intCard.classList.remove('hidden');
+                        extCard.classList.add('hidden');
+                    } else {
+                        intCard.classList.remove('hidden');
+                        extCard.classList.remove('hidden');
+                    }
+                }
+            } catch (e) { console.error(e); }
+        }
+        updateData();
+        // Refresh data every 1 minute (60000 ms)
+        setInterval(updateData, 60000);
+        // Auto-reload page once per day to ensure freshness
+        setInterval(() => { location.reload(); }, 86400000); 
+    </script>
+</body>
+</html>

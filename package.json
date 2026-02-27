@@ -1,0 +1,18 @@
+{
+  "name": "olp_aqi-31f-main",
+  "version": "1.0.0",
+  "description": "The front‑end page (`index.html`) cannot directly fetch the data.gov.in API because the\r remote service does not send CORS headers. A small proxy server fetches the data on\r behalf of the browser and adds the appropriate headers.",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "node-fetch": "^2.7.0"
+  }
+}
